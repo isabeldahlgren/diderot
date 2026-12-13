@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listPapers, type PaperListItem } from "@/lib/api";
+import { listAllPapers, type PaperListItem } from "@/lib/api";
 import FeedClient from "./FeedClient";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export default async function Home() {
   let error = false;
 
   try {
-    papers = await listPapers();
+    papers = await listAllPapers();
   } catch {
     error = true;
   }

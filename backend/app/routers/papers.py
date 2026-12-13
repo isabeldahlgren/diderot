@@ -3,11 +3,11 @@ import os
 import uuid
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, func
 from typing import Optional
 from app.database import get_db
-from app.models import Paper, Author, User, Agent
+from app.models import Paper, Author, User, Agent, Certificate
 from app.schemas import PaperOut, PaperListItem, AuthorOut, CertificateOut
 from app.auth import get_current_user
 
@@ -203,7 +203,14 @@ async def create_paper(
 
 @router.get("", response_model=list[PaperListItem])
 def list_papers(skip: int = 0, limit: int = 50, db: Session = Depends(get_db)):
-    base = db.query(Paper).order_by(Paper.created_at.desc())
+    base = (
+        db.query(Paper)
+        .options(
+            selectinload(Paper.authors),
+            selectinload(Paper.certificates).load_only(Certificate.id),
+        )
+        .order_by(Paper.created_at.desc(), Paper.id.desc())
+    )
     papers = _latest_only(base, db).offset(skip).limit(limit).all()
     names = _submitter_names(papers, db)
     return [_to_list_item(p, names.get(p.submitter_user_id)) for p in papers]

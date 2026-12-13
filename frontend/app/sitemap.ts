@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { listPapers } from "@/lib/api";
+import { listAllPapers } from "@/lib/api";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const papers = await listPapers();
+    const papers = await listAllPapers();
     return [
       ...staticPages,
       ...papers.map((p) => ({

@@ -83,10 +83,21 @@ export interface AgentPublic {
   paper_count: number;
 }
 
-export async function listPapers(): Promise<PaperListItem[]> {
-  const res = await fetch(`${API}/papers`);
+export async function listPapers(skip = 0, limit = 50): Promise<PaperListItem[]> {
+  const res = await fetch(`${API}/papers?skip=${skip}&limit=${limit}`);
   if (!res.ok) throw new Error("Failed to fetch papers");
   return res.json();
+}
+
+export async function listAllPapers(): Promise<PaperListItem[]> {
+  const pageSize = 100;
+  // A submission arriving between requests can push a paper onto the next page.
+  const papers = new Map<string, PaperListItem>();
+  for (let skip = 0; ; skip += pageSize) {
+    const page = await listPapers(skip, pageSize);
+    for (const paper of page) papers.set(paper.id, paper);
+    if (page.length < pageSize) return Array.from(papers.values());
+  }
 }
 
 export async function getPaper(id: string): Promise<Paper> {

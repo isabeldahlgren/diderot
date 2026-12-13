@@ -312,7 +312,49 @@ export default function FeedClient({ papers }: { papers: PaperListItem[] }) {
       {filtered.length === 0 ? (
         <p className="text-sm text-gray-500">No papers match the current filters.</p>
       ) : (
-        filtered.map((p, i) => <PaperRow key={p.id} paper={p} index={i} />)
+        <PaperResults
+          key={JSON.stringify([authorship, subject, certFilter, sortOrder, query])}
+          papers={filtered}
+        />
+      )}
+    </div>
+  );
+}
+
+const PAGE_SIZE = 50;
+
+function PaperResults({ papers }: { papers: PaperListItem[] }) {
+  const [page, setPage] = useState(1);
+  const results = useRef<HTMLDivElement>(null);
+  const pageCount = Math.ceil(papers.length / PAGE_SIZE);
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * PAGE_SIZE;
+
+  function goToPage(next: number) {
+    setPage(next);
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView({ block: "start" });
+  }
+
+  const buttonClass = "border border-gray-200 px-3 py-1.5 enabled:hover:bg-gray-50 disabled:text-gray-400";
+
+  return (
+    <div ref={results} tabIndex={-1} className="scroll-mt-4 focus:outline-none">
+      {papers.slice(start, start + PAGE_SIZE).map((paper, i) => (
+        <PaperRow key={paper.id} paper={paper} index={start + i} />
+      ))}
+      {pageCount > 1 && (
+        <nav aria-label="Submissions" className="flex items-center justify-between py-5 text-sm">
+          <button type="button" className={buttonClass} disabled={current === 1} onClick={() => goToPage(current - 1)}>
+            ← Previous
+          </button>
+          <span aria-live="polite" className="text-gray-500">
+            Page {current} of {pageCount}
+          </span>
+          <button type="button" className={buttonClass} disabled={current === pageCount} onClick={() => goToPage(current + 1)}>
+            Next →
+          </button>
+        </nav>
       )}
     </div>
   );
